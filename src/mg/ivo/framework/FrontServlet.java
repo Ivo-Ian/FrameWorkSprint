@@ -8,12 +8,15 @@ import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Sprint 6 : le front servlet lit la table de routage preparee par InitListener,
- * renvoie du JSON pour les methodes @ApiRest et sait dispatcher un ModelAndView.
+ * Variante Spring : si une methode de controlleur attend un parametre de type
+ * WebApplicationContext, le framework lui injecte le contexte racine de Spring.
  */
 public class FrontServlet extends HttpServlet {
+
+    public static final String CLE_SPRING = "org.springframework.web.context.WebApplicationContext.ROOT";
 
     private Map<CleRoute, RouteRef> routes;
 
@@ -50,7 +53,17 @@ public class FrontServlet extends HttpServlet {
         Object resultat;
         try {
             Object controlleur = ref.getCible().newInstance();
-            resultat = ref.getMethode().invoke(controlleur);
+            if (Util.methodeAttend(ref.getMethode(), WebApplicationContext.class)) {
+                Object contexteSpring = getServletContext().getAttribute(CLE_SPRING);
+                if (contexteSpring == null) {
+                    throw new ServletException("Aucun contexte Spring racine disponible pour " + chemin);
+                }
+                resultat = ref.getMethode().invoke(controlleur, contexteSpring);
+            } else {
+                resultat = ref.getMethode().invoke(controlleur);
+            }
+        } catch (ServletException e) {
+            throw e;
         } catch (Exception e) {
             throw new ServletException("Erreur d'invocation de " + chemin, e);
         }
@@ -69,8 +82,7 @@ public class FrontServlet extends HttpServlet {
             for (Map.Entry<String, Object> donnee : mv.getModele().entrySet()) {
                 requete.setAttribute(donnee.getKey(), donnee.getValue());
             }
-            RequestDispatcher dispatcher = requete.getRequestDispatcher("/" + mv.getVue());
-            dispatcher.forward(requete, reponse);
+            requete.getRequestDispatcher("/" + mv.getVue()).forward(requete, reponse);
             return;
         }
         reponse.setContentType("text/plain;charset=UTF-8");
