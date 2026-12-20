@@ -2,6 +2,9 @@ package mg.ivo.framework;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletException;
@@ -11,8 +14,8 @@ import javax.servlet.http.HttpServletResponse;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Variante Spring : si une methode de controlleur attend un parametre de type
- * WebApplicationContext, le framework lui injecte le contexte racine de Spring.
+ * Sprint 7 : les arguments simples des methodes de controlleur sont remplis
+ * automatiquement depuis les parametres de la requete (meme nom).
  */
 public class FrontServlet extends HttpServlet {
 
@@ -41,6 +44,26 @@ public class FrontServlet extends HttpServlet {
         traiter(requete, reponse);
     }
 
+    private Object[] preparerArguments(Method methode, HttpServletRequest requete)
+            throws ServletException {
+        List<Object> arguments = new ArrayList<Object>();
+        for (Class<?> type : methode.getParameterTypes()) {
+            if (type == WebApplicationContext.class) {
+                Object contexteSpring = getServletContext().getAttribute(CLE_SPRING);
+                if (contexteSpring == null) {
+                    throw new ServletException("Aucun contexte Spring racine disponible");
+                }
+                arguments.add(contexteSpring);
+            } else if (type == HttpServletRequest.class) {
+                arguments.add(requete);
+            } else {
+                String brut = Binder.parametre(requete, type.getSimpleName());
+                arguments.add(Binder.convertir(brut, type));
+            }
+        }
+        return arguments.toArray();
+    }
+
     private void traiter(HttpServletRequest requete, HttpServletResponse reponse)
             throws ServletException, IOException {
         String chemin = requete.getRequestURI().substring(requete.getContextPath().length());
@@ -53,15 +76,7 @@ public class FrontServlet extends HttpServlet {
         Object resultat;
         try {
             Object controlleur = ref.getCible().newInstance();
-            if (Util.methodeAttend(ref.getMethode(), WebApplicationContext.class)) {
-                Object contexteSpring = getServletContext().getAttribute(CLE_SPRING);
-                if (contexteSpring == null) {
-                    throw new ServletException("Aucun contexte Spring racine disponible pour " + chemin);
-                }
-                resultat = ref.getMethode().invoke(controlleur, contexteSpring);
-            } else {
-                resultat = ref.getMethode().invoke(controlleur);
-            }
+            resultat = ref.getMethode().invoke(controlleur, preparerArguments(ref.getMethode(), requete));
         } catch (ServletException e) {
             throw e;
         } catch (Exception e) {
