@@ -15,9 +15,8 @@ import javax.servlet.http.HttpServletResponse;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Sprint 7 : les arguments simples des methodes de controlleur sont remplis
- * automatiquement depuis les parametres de la requete (meme nom).
- * Compiler avec l'option -parameters pour garder les noms d'arguments.
+ * Sprint 7-bis : en plus des types simples, les parametres de type objet
+ * sont reconstruits depuis les champs du formulaire (prefixe.champ).
  */
 public class FrontServlet extends HttpServlet {
 
@@ -46,11 +45,15 @@ public class FrontServlet extends HttpServlet {
         traiter(requete, reponse);
     }
 
+    private static boolean typeSimple(Class<?> type) {
+        return type.isPrimitive() || type == String.class || Number.class.isAssignableFrom(type)
+                || type == Boolean.class || type == Character.class;
+    }
+
     private Object[] preparerArguments(Method methode, HttpServletRequest requete)
-            throws ServletException {
+            throws Exception {
         List<Object> arguments = new ArrayList<Object>();
-        Parameter[] parametres = methode.getParameters();
-        for (Parameter parametre : parametres) {
+        for (Parameter parametre : methode.getParameters()) {
             Class<?> type = parametre.getType();
             if (type == WebApplicationContext.class) {
                 Object contexteSpring = getServletContext().getAttribute(CLE_SPRING);
@@ -60,9 +63,10 @@ public class FrontServlet extends HttpServlet {
                 arguments.add(contexteSpring);
             } else if (type == HttpServletRequest.class) {
                 arguments.add(requete);
+            } else if (typeSimple(type)) {
+                arguments.add(Binder.convertir(requete.getParameter(parametre.getName()), type));
             } else {
-                String brut = requete.getParameter(parametre.getName());
-                arguments.add(Binder.convertir(brut, type));
+                arguments.add(ObjetBinder.construire(requete, parametre.getName(), type));
             }
         }
         return arguments.toArray();

@@ -3,12 +3,11 @@ package mg.ivo.demo;
 import java.util.HashMap;
 import java.util.Map;
 import mg.ivo.framework.ApiRest;
-import mg.ivo.framework.Binder;
 import mg.ivo.framework.Controlleur;
 import mg.ivo.framework.ModelAndView;
 import mg.ivo.framework.Route;
 
-/** Controlleur de demo : vues, JSON, Spring et parametres de requete. */
+/** Controlleur de demo : vues, JSON, Spring, parametres simples et objets. */
 @Controlleur
 public class PageControlleur {
 
@@ -22,11 +21,22 @@ public class PageControlleur {
         return new ModelAndView("bonjour.jsp").ajouter("message", "Bienvenue sur la page de demo");
     }
 
-    /** Exemple sprint7 : /accueil?nom=Rakoto */
     @Route("/accueil")
     public ModelAndView accueil(String nom) {
         String qui = nom == null ? "inconnu" : nom;
         return new ModelAndView("bonjour.jsp").ajouter("message", "Bonjour " + qui);
+    }
+
+    @Route("/formulaire")
+    public ModelAndView formulaire() {
+        return new ModelAndView("formulaire.jsp");
+    }
+
+    /** Exemple sprint7-bis : champs pers.nom et pers.age. */
+    @Route(url = "/personne", verbe = mg.ivo.framework.Verbe.POST)
+    public ModelAndView recevoirPersonne(Personne pers) {
+        String texte = pers == null ? "aucune donnee" : pers.toString();
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Recu : " + texte);
     }
 
     @Route("/api/salut")
