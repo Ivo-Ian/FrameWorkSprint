@@ -3,6 +3,7 @@ package mg.ivo.framework;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +17,7 @@ import org.springframework.web.context.WebApplicationContext;
 /**
  * Sprint 7 : les arguments simples des methodes de controlleur sont remplis
  * automatiquement depuis les parametres de la requete (meme nom).
+ * Compiler avec l'option -parameters pour garder les noms d'arguments.
  */
 public class FrontServlet extends HttpServlet {
 
@@ -47,7 +49,9 @@ public class FrontServlet extends HttpServlet {
     private Object[] preparerArguments(Method methode, HttpServletRequest requete)
             throws ServletException {
         List<Object> arguments = new ArrayList<Object>();
-        for (Class<?> type : methode.getParameterTypes()) {
+        Parameter[] parametres = methode.getParameters();
+        for (Parameter parametre : parametres) {
+            Class<?> type = parametre.getType();
             if (type == WebApplicationContext.class) {
                 Object contexteSpring = getServletContext().getAttribute(CLE_SPRING);
                 if (contexteSpring == null) {
@@ -57,7 +61,7 @@ public class FrontServlet extends HttpServlet {
             } else if (type == HttpServletRequest.class) {
                 arguments.add(requete);
             } else {
-                String brut = Binder.parametre(requete, type.getSimpleName());
+                String brut = requete.getParameter(parametre.getName());
                 arguments.add(Binder.convertir(brut, type));
             }
         }
