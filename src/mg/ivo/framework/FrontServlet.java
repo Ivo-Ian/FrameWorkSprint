@@ -2,16 +2,25 @@ package mg.ivo.framework;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.util.List;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
- * Sprint 0 : point d'entree unique de l'application.
- * Toutes les requetes HTTP passent par ce servlet, quelle que soit la methode.
+ * Sprint 1 : le front controller charge toutes les classes du projet au demarrage
+ * et garde celles annotees avec @Controlleur.
  */
 public class FrontServlet extends HttpServlet {
+
+    private List<Class<?>> controlleurs;
+
+    @Override
+    public void init() throws ServletException {
+        List<Class<?>> toutes = ClassExplorer.classesDuProjet(getServletContext());
+        controlleurs = AnnotationFinder.classesAvecAnnotation(toutes, Controlleur.class);
+    }
 
     @Override
     protected void doGet(HttpServletRequest requete, HttpServletResponse reponse)
@@ -29,9 +38,13 @@ public class FrontServlet extends HttpServlet {
             throws IOException {
         reponse.setContentType("text/plain;charset=UTF-8");
         PrintWriter sortie = reponse.getWriter();
-        sortie.println("FrontServlet actif (sprint 0)");
-        sortie.println("URI demandee   : " + requete.getRequestURI());
-        sortie.println("Methode HTTP   : " + requete.getMethod());
-        sortie.println("Parametres     : " + requete.getParameterMap().keySet());
+        sortie.println("FrontServlet (sprint 1) : controlleurs detectes");
+        if (controlleurs == null || controlleurs.isEmpty()) {
+            sortie.println("aucun @Controlleur trouve");
+        } else {
+            for (Class<?> controleur : controlleurs) {
+                sortie.println("- " + controleur.getName());
+            }
+        }
     }
 }
