@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import javax.servlet.RequestDispatcher;
+import javax.servlet.http.HttpSession;
 import javax.servlet.ServletException;
 import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.http.HttpServlet;
@@ -47,6 +48,37 @@ public class FrontServlet extends HttpServlet {
     protected void doPost(HttpServletRequest requete, HttpServletResponse reponse)
             throws ServletException, IOException {
         traiter(requete, reponse);
+    }
+
+    /**
+     * Sprint 10 : verifie @ConnexionRequise et @RoleRequise avant l'invocation.
+     * Convention : la session contient "utilisateur" (String) et "roles" (liste de String).
+     */
+    private boolean autorisationOk(RouteRef ref, HttpServletRequest requete, HttpServletResponse reponse)
+            throws IOException {
+        Method methode = ref.getMethode();
+        HttpSession session = requete.getSession(false);
+        boolean connexionExigee = methode.isAnnotationPresent(ConnexionRequise.class)
+                || ref.getCible().isAnnotationPresent(ConnexionRequise.class);
+        if (connexionExigee && (session == null || session.getAttribute("utilisateur") == null)) {
+            reponse.sendError(401, "connexion requise pour " + methode.getName());
+            return false;
+        }
+        if (methode.isAnnotationPresent(RoleRequise.class)) {
+            java.util.Set<String> rolesUtilisateur = new java.util.HashSet<String>();
+            if (session != null && session.getAttribute("roles") instanceof java.util.List) {
+                for (Object role : (java.util.List<?>) session.getAttribute("roles")) {
+                    rolesUtilisateur.add(String.valueOf(role));
+                }
+            }
+            for (String roleRequis : methode.getAnnotation(RoleRequise.class).value()) {
+                if (!rolesUtilisateur.contains(roleRequis)) {
+                    reponse.sendError(403, "role requis : " + roleRequis);
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     private Object[] preparerArguments(Method methode, HttpServletRequest requete)
@@ -100,6 +132,9 @@ public class FrontServlet extends HttpServlet {
         RouteRef ref = routes.get(new CleRoute(chemin, verbeDemande));
         if (ref == null) {
             reponse.sendError(404, "aucune route pour " + chemin);
+            return;
+        }
+        if (!autorisationOk(ref, requete, reponse)) {
             return;
         }
         Object resultat;

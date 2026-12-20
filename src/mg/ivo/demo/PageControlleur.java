@@ -1,15 +1,52 @@
 package mg.ivo.demo;
 
+import java.util.Arrays;
 import javax.servlet.http.Part;
+import mg.ivo.framework.ConnexionRequise;
 import mg.ivo.framework.Controlleur;
 import mg.ivo.framework.MaSession;
 import mg.ivo.framework.ModelAndView;
+import mg.ivo.framework.RoleRequise;
 import mg.ivo.framework.Route;
 import mg.ivo.framework.SessionVar;
 
-/** Controlleur de demo : sessions utilisateur (sprint 9). */
+/** Controlleur de demo : authentification et roles (sprint 10). */
 @Controlleur
 public class PageControlleur {
+
+    /** Comptes de demo : rakoto/1234 (admin), raketa/1234 (utilisateur). */
+    @Route(url = "/login", verbe = mg.ivo.framework.Verbe.POST)
+    public ModelAndView login(String login, String motDePasse, MaSession session) {
+        if ("rakoto".equals(login) && "1234".equals(motDePasse)) {
+            session.poser("utilisateur", login);
+            session.poser("roles", Arrays.asList("admin", "utilisateur"));
+            return new ModelAndView("bonjour.jsp").ajouter("message", "Bienvenue admin " + login);
+        }
+        if ("raketa".equals(login) && "1234".equals(motDePasse)) {
+            session.poser("utilisateur", login);
+            session.poser("roles", Arrays.asList("utilisateur"));
+            return new ModelAndView("bonjour.jsp").ajouter("message", "Bienvenue " + login);
+        }
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Identifiants refuses");
+    }
+
+    @Route("/logout")
+    public ModelAndView logout(MaSession session) {
+        session.vider();
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Deconnecte");
+    }
+
+    @Route("/espace")
+    @ConnexionRequise
+    public ModelAndView espace(@SessionVar("utilisateur") String utilisateur) {
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Espace prive de " + utilisateur);
+    }
+
+    @Route("/admin")
+    @RoleRequise("admin")
+    public ModelAndView admin(@SessionVar("utilisateur") String utilisateur) {
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Page admin de " + utilisateur);
+    }
 
     @Route("/salut")
     public String salut() {
@@ -19,31 +56,5 @@ public class PageControlleur {
     @Route("/page")
     public ModelAndView page() {
         return new ModelAndView("bonjour.jsp").ajouter("message", "Bienvenue sur la page de demo");
-    }
-
-    @Route("/upload")
-    public ModelAndView upload() {
-        return new ModelAndView("upload.jsp");
-    }
-
-    @Route(url = "/envoi", verbe = mg.ivo.framework.Verbe.POST)
-    public ModelAndView envoi(Part fichier) throws Exception {
-        String texte = fichier == null ? "aucun fichier"
-                : fichier.getSubmittedFileName() + " (" + fichier.getSize() + " octets)";
-        return new ModelAndView("bonjour.jsp").ajouter("message", "Fichier recu : " + texte);
-    }
-
-    /** Memorise un pseudo en session : /connexion?pseudo=Rakoto */
-    @Route("/connexion")
-    public ModelAndView connexion(String pseudo, MaSession session) {
-        session.poser("pseudo", pseudo);
-        return new ModelAndView("bonjour.jsp").ajouter("message", "Connecte en tant que " + pseudo);
-    }
-
-    /** Relit le pseudo depuis la session. */
-    @Route("/profil")
-    public ModelAndView profil(@SessionVar("pseudo") String pseudo) {
-        String qui = pseudo == null ? "visiteur" : pseudo;
-        return new ModelAndView("bonjour.jsp").ajouter("message", "Profil de " + qui);
     }
 }
