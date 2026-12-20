@@ -1,11 +1,11 @@
 package mg.ivo.demo;
 
-import java.util.List;
+import javax.servlet.http.Part;
 import mg.ivo.framework.Controlleur;
 import mg.ivo.framework.ModelAndView;
 import mg.ivo.framework.Route;
 
-/** Controlleur de demo avec objets imbriques et listes. */
+/** Controlleur de demo avec upload de fichier (sprint 8). */
 @Controlleur
 public class PageControlleur {
 
@@ -19,27 +19,16 @@ public class PageControlleur {
         return new ModelAndView("bonjour.jsp").ajouter("message", "Bienvenue sur la page de demo");
     }
 
-    @Route("/accueil")
-    public ModelAndView accueil(String nom) {
-        String qui = nom == null ? "inconnu" : nom;
-        return new ModelAndView("bonjour.jsp").ajouter("message", "Bonjour " + qui);
+    @Route("/upload")
+    public ModelAndView upload() {
+        return new ModelAndView("upload.jsp");
     }
 
-    @Route("/formulaire")
-    public ModelAndView formulaire() {
-        return new ModelAndView("formulaire.jsp");
-    }
-
-    /** Plusieurs personnes d'un coup : pers[0].nom, pers[1].nom, ... */
-    @Route(url = "/groupe", verbe = mg.ivo.framework.Verbe.POST)
-    public ModelAndView groupe(List<Personne> pers) {
-        String texte = pers == null ? "aucune donnee" : String.valueOf(pers);
-        return new ModelAndView("bonjour.jsp").ajouter("message", "Groupe recu : " + texte);
-    }
-
-    @Route(url = "/personne", verbe = mg.ivo.framework.Verbe.POST)
-    public ModelAndView recevoirPersonne(Personne pers) {
-        String texte = pers == null ? "aucune donnee" : pers.toString();
-        return new ModelAndView("bonjour.jsp").ajouter("message", "Recu : " + texte);
+    /** Exemple sprint8 : champ fichier du formulaire d'upload. */
+    @Route(url = "/envoi", verbe = mg.ivo.framework.Verbe.POST)
+    public ModelAndView envoi(Part fichier) throws Exception {
+        String texte = fichier == null ? "aucun fichier"
+                : fichier.getSubmittedFileName() + " (" + fichier.getSize() + " octets)";
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Fichier recu : " + texte);
     }
 }

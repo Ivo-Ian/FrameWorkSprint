@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletException;
+import javax.servlet.annotation.MultipartConfig;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -20,6 +21,7 @@ import org.springframework.web.context.WebApplicationContext;
  * Sprint 7-ameliore : binding recursif, objets imbriques et listes d'objets,
  * y compris plusieurs objets du meme type cote a cote (pers[0], pers[1], ...).
  */
+@MultipartConfig
 public class FrontServlet extends HttpServlet {
 
     public static final String CLE_SPRING = "org.springframework.web.context.WebApplicationContext.ROOT";
@@ -60,6 +62,8 @@ public class FrontServlet extends HttpServlet {
                 arguments.add(contexteSpring);
             } else if (type == HttpServletRequest.class) {
                 arguments.add(requete);
+            } else if (type == javax.servlet.http.Part.class) {
+                arguments.add(requete.getPart(parametre.getName()));
             } else if (ObjetBinder.estSimple(type)) {
                 arguments.add(Binder.convertir(requete.getParameter(parametre.getName()), type));
             } else if (List.class.isAssignableFrom(type)) {
