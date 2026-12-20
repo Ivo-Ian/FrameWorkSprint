@@ -1,13 +1,11 @@
 package mg.ivo.demo;
 
-import java.util.HashMap;
-import java.util.Map;
-import mg.ivo.framework.ApiRest;
+import java.util.List;
 import mg.ivo.framework.Controlleur;
 import mg.ivo.framework.ModelAndView;
 import mg.ivo.framework.Route;
 
-/** Controlleur de demo : vues, JSON, Spring, parametres simples et objets. */
+/** Controlleur de demo avec objets imbriques et listes. */
 @Controlleur
 public class PageControlleur {
 
@@ -32,18 +30,16 @@ public class PageControlleur {
         return new ModelAndView("formulaire.jsp");
     }
 
-    /** Exemple sprint7-bis : champs pers.nom et pers.age. */
+    /** Plusieurs personnes d'un coup : pers[0].nom, pers[1].nom, ... */
+    @Route(url = "/groupe", verbe = mg.ivo.framework.Verbe.POST)
+    public ModelAndView groupe(List<Personne> pers) {
+        String texte = pers == null ? "aucune donnee" : String.valueOf(pers);
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Groupe recu : " + texte);
+    }
+
     @Route(url = "/personne", verbe = mg.ivo.framework.Verbe.POST)
     public ModelAndView recevoirPersonne(Personne pers) {
         String texte = pers == null ? "aucune donnee" : pers.toString();
         return new ModelAndView("bonjour.jsp").ajouter("message", "Recu : " + texte);
-    }
-
-    @Route("/api/salut")
-    @ApiRest
-    public Map<String, Object> apiSalut() {
-        Map<String, Object> reponse = new HashMap<String, Object>();
-        reponse.put("message", "salut");
-        return reponse;
     }
 }

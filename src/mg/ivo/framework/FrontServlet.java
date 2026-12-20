@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -15,8 +17,8 @@ import javax.servlet.http.HttpServletResponse;
 import org.springframework.web.context.WebApplicationContext;
 
 /**
- * Sprint 7-bis : en plus des types simples, les parametres de type objet
- * sont reconstruits depuis les champs du formulaire (prefixe.champ).
+ * Sprint 7-ameliore : binding recursif, objets imbriques et listes d'objets,
+ * y compris plusieurs objets du meme type cote a cote (pers[0], pers[1], ...).
  */
 public class FrontServlet extends HttpServlet {
 
@@ -45,11 +47,6 @@ public class FrontServlet extends HttpServlet {
         traiter(requete, reponse);
     }
 
-    private static boolean typeSimple(Class<?> type) {
-        return type.isPrimitive() || type == String.class || Number.class.isAssignableFrom(type)
-                || type == Boolean.class || type == Character.class;
-    }
-
     private Object[] preparerArguments(Method methode, HttpServletRequest requete)
             throws Exception {
         List<Object> arguments = new ArrayList<Object>();
@@ -63,13 +60,29 @@ public class FrontServlet extends HttpServlet {
                 arguments.add(contexteSpring);
             } else if (type == HttpServletRequest.class) {
                 arguments.add(requete);
-            } else if (typeSimple(type)) {
+            } else if (ObjetBinder.estSimple(type)) {
                 arguments.add(Binder.convertir(requete.getParameter(parametre.getName()), type));
+            } else if (List.class.isAssignableFrom(type)) {
+                Class<?> typeElement = typeDesElements(parametre.getParameterizedType());
+                if (typeElement == null) {
+                    throw new ServletException("List sans type d'element connu pour " + parametre.getName());
+                }
+                arguments.add(ObjetBinder.construireListe(requete, parametre.getName(), typeElement));
             } else {
                 arguments.add(ObjetBinder.construire(requete, parametre.getName(), type));
             }
         }
         return arguments.toArray();
+    }
+
+    private Class<?> typeDesElements(Type generique) {
+        if (generique instanceof ParameterizedType) {
+            Type argument = ((ParameterizedType) generique).getActualTypeArguments()[0];
+            if (argument instanceof Class) {
+                return (Class<?>) argument;
+            }
+        }
+        return null;
     }
 
     private void traiter(HttpServletRequest requete, HttpServletResponse reponse)

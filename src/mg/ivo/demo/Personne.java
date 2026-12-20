@@ -1,10 +1,14 @@
 package mg.ivo.demo;
 
-/** Exemple d'objet lie au formulaire pour le sprint 7-bis. */
+import java.util.List;
+
+/** Objet de demo avec imbrication et liste (sprint 7-ameliore). */
 public class Personne {
 
     private String nom;
     private int age;
+    private Adresse adresse;
+    private List<Adresse> adresses;
 
     public String getNom() {
         return nom;
@@ -22,8 +26,24 @@ public class Personne {
         this.age = age;
     }
 
+    public Adresse getAdresse() {
+        return adresse;
+    }
+
+    public void setAdresse(Adresse adresse) {
+        this.adresse = adresse;
+    }
+
+    public List<Adresse> getAdresses() {
+        return adresses;
+    }
+
+    public void setAdresses(List<Adresse> adresses) {
+        this.adresses = adresses;
+    }
+
     @Override
     public String toString() {
-        return "Personne{nom=" + nom + ", age=" + age + "}";
+        return "Personne{nom=" + nom + ", age=" + age + ", adresse=" + adresse + ", adresses=" + adresses + "}";
     }
 }
