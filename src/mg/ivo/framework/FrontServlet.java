@@ -2,32 +2,27 @@ package mg.ivo.framework;
 
 import java.io.IOException;
 import java.io.PrintWriter;
-import java.lang.reflect.Method;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
+import javax.servlet.RequestDispatcher;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
- * Sprint 3 : le routage tient compte du verbe HTTP (GET/POST) et la methode
- * cible est reellement invoquee par reflexion.
+ * Sprint 6 : le front servlet lit la table de routage preparee par InitListener,
+ * renvoie du JSON pour les methodes @ApiRest et sait dispatcher un ModelAndView.
  */
 public class FrontServlet extends HttpServlet {
 
-    private final Map<CleRoute, RouteRef> routes = new HashMap<CleRoute, RouteRef>();
+    private Map<CleRoute, RouteRef> routes;
 
     @Override
+    @SuppressWarnings("unchecked")
     public void init() throws ServletException {
-        List<Class<?>> toutes = ClassExplorer.classesDuProjet(getServletContext());
-        List<Class<?>> controlleurs = AnnotationFinder.classesAvecAnnotation(toutes, Controlleur.class);
-        for (Class<?> controleur : controlleurs) {
-            for (Method methode : AnnotationFinder.methodesAvecAnnotation(controleur, Route.class)) {
-                Route route = methode.getAnnotation(Route.class);
-                routes.put(new CleRoute(route.url(), route.verbe()), new RouteRef(controleur, methode));
-            }
+        routes = (Map<CleRoute, RouteRef>) getServletContext().getAttribute(InitListener.CLE_ROUTES);
+        if (routes == null) {
+            routes = new java.util.HashMap<CleRoute, RouteRef>();
         }
     }
 
@@ -44,30 +39,43 @@ public class FrontServlet extends HttpServlet {
     }
 
     private void traiter(HttpServletRequest requete, HttpServletResponse reponse)
-            throws IOException {
+            throws ServletException, IOException {
         String chemin = requete.getRequestURI().substring(requete.getContextPath().length());
         Verbe verbeDemande = Verbe.valueOf(requete.getMethod());
         RouteRef ref = routes.get(new CleRoute(chemin, verbeDemande));
-        reponse.setContentType("text/plain;charset=UTF-8");
-        PrintWriter sortie = reponse.getWriter();
         if (ref == null) {
-            reponse.setStatus(404);
-            sortie.println("404 : aucune route pour " + verbeDemande + " " + chemin);
-            sortie.println("URLs disponibles :");
-            for (CleRoute cle : routes.keySet()) {
-                sortie.println("- [" + cle.getVerbe() + "] " + cle.getUrl());
+            reponse.sendError(404, "aucune route pour " + chemin);
+            return;
+        }
+        Object resultat;
+        try {
+            Object controlleur = ref.getCible().newInstance();
+            resultat = ref.getMethode().invoke(controlleur);
+        } catch (Exception e) {
+            throw new ServletException("Erreur d'invocation de " + chemin, e);
+        }
+        if (ref.getMethode().isAnnotationPresent(ApiRest.class)) {
+            reponse.setContentType("application/json;charset=UTF-8");
+            PrintWriter sortie = reponse.getWriter();
+            if (resultat instanceof String) {
+                sortie.println(resultat);
+            } else {
+                sortie.println(Jsoner.serialiser(resultat));
             }
             return;
         }
-        try {
-            Object controlleur = ref.getCible().newInstance();
-            Object resultat = ref.getMethode().invoke(controlleur);
-            if (resultat != null) {
-                sortie.println(resultat.toString());
+        if (resultat instanceof ModelAndView) {
+            ModelAndView mv = (ModelAndView) resultat;
+            for (Map.Entry<String, Object> donnee : mv.getModele().entrySet()) {
+                requete.setAttribute(donnee.getKey(), donnee.getValue());
             }
-        } catch (Exception e) {
-            reponse.setStatus(500);
-            sortie.println("Erreur d'invocation : " + e.getCause());
+            RequestDispatcher dispatcher = requete.getRequestDispatcher("/" + mv.getVue());
+            dispatcher.forward(requete, reponse);
+            return;
+        }
+        reponse.setContentType("text/plain;charset=UTF-8");
+        if (resultat != null) {
+            reponse.getWriter().println(resultat.toString());
         }
     }
 }

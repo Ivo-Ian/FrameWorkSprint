@@ -1,24 +1,32 @@
 package mg.ivo.demo;
 
+import java.util.HashMap;
+import java.util.Map;
+import mg.ivo.framework.ApiRest;
 import mg.ivo.framework.Controlleur;
+import mg.ivo.framework.ModelAndView;
 import mg.ivo.framework.Route;
 
-/** Controlleur de demo utilise par les sprints suivants. */
+/** Controlleur de demo : vues classiques et reponses JSON. */
 @Controlleur
 public class PageControlleur {
 
     @Route("/salut")
     public String salut() {
-        return "Salut depuis le mini-framework (sprint 3) !";
+        return "Salut depuis le mini-framework !";
     }
 
-    @Route(url = "/heure", verbe = mg.ivo.framework.Verbe.GET)
-    public String heure() {
-        return "Il est " + new java.util.Date();
+    @Route("/page")
+    public ModelAndView page() {
+        return new ModelAndView("bonjour.jsp").ajouter("message", "Bienvenue sur la page de demo");
     }
 
-    @Route(url = "/echo", verbe = mg.ivo.framework.Verbe.POST)
-    public String echo() {
-        return "Requete POST recue sur /echo";
+    @Route("/api/salut")
+    @ApiRest
+    public Map<String, Object> apiSalut() {
+        Map<String, Object> reponse = new HashMap<String, Object>();
+        reponse.put("message", "salut");
+        reponse.put("sprint", 6);
+        return reponse;
     }
 }
