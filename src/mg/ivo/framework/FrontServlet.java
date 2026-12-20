@@ -2,24 +2,33 @@ package mg.ivo.framework;
 
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
- * Sprint 1 : le front controller charge toutes les classes du projet au demarrage
- * et garde celles annotees avec @Controlleur.
+ * Sprint 2 : les URLs annotees avec @Route sont enregistrees dans une table
+ * de routage remplie au demarrage, puis consultees a chaque requete.
  */
 public class FrontServlet extends HttpServlet {
 
-    private List<Class<?>> controlleurs;
+    private final Map<String, RouteRef> routes = new HashMap<String, RouteRef>();
 
     @Override
     public void init() throws ServletException {
         List<Class<?>> toutes = ClassExplorer.classesDuProjet(getServletContext());
-        controlleurs = AnnotationFinder.classesAvecAnnotation(toutes, Controlleur.class);
+        List<Class<?>> controlleurs = AnnotationFinder.classesAvecAnnotation(toutes, Controlleur.class);
+        for (Class<?> controleur : controlleurs) {
+            for (Method methode : AnnotationFinder.methodesAvecAnnotation(controleur, Route.class)) {
+                Route route = methode.getAnnotation(Route.class);
+                routes.put(route.url(), new RouteRef(controleur, methode));
+            }
+        }
     }
 
     @Override
@@ -36,15 +45,21 @@ public class FrontServlet extends HttpServlet {
 
     private void traiter(HttpServletRequest requete, HttpServletResponse reponse)
             throws IOException {
+        String chemin = requete.getRequestURI().substring(requete.getContextPath().length());
         reponse.setContentType("text/plain;charset=UTF-8");
         PrintWriter sortie = reponse.getWriter();
-        sortie.println("FrontServlet (sprint 1) : controlleurs detectes");
-        if (controlleurs == null || controlleurs.isEmpty()) {
-            sortie.println("aucun @Controlleur trouve");
-        } else {
-            for (Class<?> controleur : controlleurs) {
-                sortie.println("- " + controleur.getName());
+        RouteRef ref = routes.get(chemin);
+        if (ref == null) {
+            reponse.setStatus(404);
+            sortie.println("404 : aucune route pour " + chemin);
+            sortie.println("URLs disponibles :");
+            for (String url : routes.keySet()) {
+                sortie.println("- " + url);
             }
+        } else {
+            sortie.println("Route trouvee : " + chemin);
+            sortie.println("Classe  : " + ref.getCible().getName());
+            sortie.println("Methode : " + ref.getMethode().getName());
         }
     }
 }
