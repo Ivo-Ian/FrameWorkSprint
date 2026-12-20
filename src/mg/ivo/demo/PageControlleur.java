@@ -1,7 +1,6 @@
 package mg.ivo.demo;
 
 import java.util.Arrays;
-import javax.servlet.http.Part;
 import mg.ivo.framework.ConnexionRequise;
 import mg.ivo.framework.Controlleur;
 import mg.ivo.framework.MaSession;
@@ -10,9 +9,17 @@ import mg.ivo.framework.RoleRequise;
 import mg.ivo.framework.Route;
 import mg.ivo.framework.SessionVar;
 
-/** Controlleur de demo : authentification et roles (sprint 10). */
+/**
+ * Controlleur de demo (sprint 11) : ce controlleur est un singleton gere par
+ * le framework. Le constructeur ci-dessous ne doit s'afficher qu'une seule
+ * fois dans les logs, peu importe le nombre de requetes.
+ */
 @Controlleur
 public class PageControlleur {
+
+    public PageControlleur() {
+        System.out.println("[demo] PageControlleur construit une seule fois");
+    }
 
     /** Comptes de demo : rakoto/1234 (admin), raketa/1234 (utilisateur). */
     @Route(url = "/login", verbe = mg.ivo.framework.Verbe.POST)

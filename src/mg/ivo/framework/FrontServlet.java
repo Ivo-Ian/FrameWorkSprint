@@ -139,7 +139,7 @@ public class FrontServlet extends HttpServlet {
         }
         Object resultat;
         try {
-            Object controlleur = ref.getCible().newInstance();
+            Object controlleur = MagasinControlleurs.obtenir(ref.getCible());
             resultat = ref.getMethode().invoke(controlleur, preparerArguments(ref.getMethode(), requete));
         } catch (ServletException e) {
             throw e;
