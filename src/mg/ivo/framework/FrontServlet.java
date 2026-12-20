@@ -1,4 +1,4 @@
-package mg.ivo.framework;
+successfully downloaded text file (SHA: 31eba01b1ec7b439f217991fc99c356e7e75b1af)package mg.ivo.framework;
 
 import java.io.IOException;
 import java.io.PrintWriter;
@@ -64,6 +64,10 @@ public class FrontServlet extends HttpServlet {
                 arguments.add(requete);
             } else if (type == javax.servlet.http.Part.class) {
                 arguments.add(requete.getPart(parametre.getName()));
+            } else if (parametre.isAnnotationPresent(SessionVar.class)) {
+                arguments.add(requete.getSession().getAttribute(parametre.getAnnotation(SessionVar.class).value()));
+            } else if (type == MaSession.class) {
+                arguments.add(new MaSession(requete));
             } else if (ObjetBinder.estSimple(type)) {
                 arguments.add(Binder.convertir(requete.getParameter(parametre.getName()), type));
             } else if (List.class.isAssignableFrom(type)) {
