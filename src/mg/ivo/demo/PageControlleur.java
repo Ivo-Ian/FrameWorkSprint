@@ -8,10 +8,17 @@ import mg.ivo.framework.Route;
 public class PageControlleur {
 
     @Route("/salut")
-    public void salut() {
+    public String salut() {
+        return "Salut depuis le mini-framework (sprint 3) !";
     }
 
-    @Route("/heure")
-    public void heure() {
+    @Route(url = "/heure", verbe = mg.ivo.framework.Verbe.GET)
+    public String heure() {
+        return "Il est " + new java.util.Date();
+    }
+
+    @Route(url = "/echo", verbe = mg.ivo.framework.Verbe.POST)
+    public String echo() {
+        return "Requete POST recue sur /echo";
     }
 }

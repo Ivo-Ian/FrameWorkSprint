@@ -12,12 +12,12 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
 /**
- * Sprint 2 : les URLs annotees avec @Route sont enregistrees dans une table
- * de routage remplie au demarrage, puis consultees a chaque requete.
+ * Sprint 3 : le routage tient compte du verbe HTTP (GET/POST) et la methode
+ * cible est reellement invoquee par reflexion.
  */
 public class FrontServlet extends HttpServlet {
 
-    private final Map<String, RouteRef> routes = new HashMap<String, RouteRef>();
+    private final Map<CleRoute, RouteRef> routes = new HashMap<CleRoute, RouteRef>();
 
     @Override
     public void init() throws ServletException {
@@ -26,7 +26,7 @@ public class FrontServlet extends HttpServlet {
         for (Class<?> controleur : controlleurs) {
             for (Method methode : AnnotationFinder.methodesAvecAnnotation(controleur, Route.class)) {
                 Route route = methode.getAnnotation(Route.class);
-                routes.put(route.url(), new RouteRef(controleur, methode));
+                routes.put(new CleRoute(route.url(), route.verbe()), new RouteRef(controleur, methode));
             }
         }
     }
@@ -46,20 +46,28 @@ public class FrontServlet extends HttpServlet {
     private void traiter(HttpServletRequest requete, HttpServletResponse reponse)
             throws IOException {
         String chemin = requete.getRequestURI().substring(requete.getContextPath().length());
+        Verbe verbeDemande = Verbe.valueOf(requete.getMethod());
+        RouteRef ref = routes.get(new CleRoute(chemin, verbeDemande));
         reponse.setContentType("text/plain;charset=UTF-8");
         PrintWriter sortie = reponse.getWriter();
-        RouteRef ref = routes.get(chemin);
         if (ref == null) {
             reponse.setStatus(404);
-            sortie.println("404 : aucune route pour " + chemin);
+            sortie.println("404 : aucune route pour " + verbeDemande + " " + chemin);
             sortie.println("URLs disponibles :");
-            for (String url : routes.keySet()) {
-                sortie.println("- " + url);
+            for (CleRoute cle : routes.keySet()) {
+                sortie.println("- [" + cle.getVerbe() + "] " + cle.getUrl());
             }
-        } else {
-            sortie.println("Route trouvee : " + chemin);
-            sortie.println("Classe  : " + ref.getCible().getName());
-            sortie.println("Methode : " + ref.getMethode().getName());
+            return;
+        }
+        try {
+            Object controlleur = ref.getCible().newInstance();
+            Object resultat = ref.getMethode().invoke(controlleur);
+            if (resultat != null) {
+                sortie.println(resultat.toString());
+            }
+        } catch (Exception e) {
+            reponse.setStatus(500);
+            sortie.println("Erreur d'invocation : " + e.getCause());
         }
     }
 }
